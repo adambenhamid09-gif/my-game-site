@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #111;
+  font-family: Arial;
+}
+
+/* PLAYER */
+#player {
+  width: 40px;
+  height: 40px;
+  background: cyan;
+  position: absolute;
+  top: 200px;
+  left: 200px;
+}
+
+/* ENEMIES */
+.enemy {
+  position: absolute;
+  font-size: 45px;
+}
+
+/* DEATH SCREEN */
+#deathScreen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: black;
+  color: darkred;
+  font-size: 90px;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  font-weight: bold;
+}
+
+/* FINAL SCREEN */
+#finalMsg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: black;
+  color: #00ff66;
+  font-family: "Courier New", monospace;
+  text-shadow: 0 0 15px #00ff66;
+
+  display: none;
+
+  white-space: pre-wrap;
+
+  font-size: 6vw;
+  line-height: 1.2;
+
+  padding: 40px;
+  box-sizing: border-box;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="player"></div>
+
+<div id="deathScreen">WHAT HAVE YOU DONE?</div>
+
+<div id="finalMsg"></div>
+
+<audio id="sound" src="sound.mp3" preload="auto"></audio>
+<audio id="sound2" src="sound2.mp3" preload="auto"></audio>
+
+<script>
+
+let player = document.getElementById("player");
+let deathScreen = document.getElementById("deathScreen");
+let finalMsg = document.getElementById("finalMsg");
+let sound = document.getElementById("sound");
+let sound2 = document.getElementById("sound2");
+
+/* CURRENT + TARGET POSITION */
+let px = 200;
+let py = 200;
+let tx = 200;
+let ty = 200;
+
+let enemies = [];
+let lost = false;
+let finalStarted = false;
+
+/* =========================
+   CLICK = SET TARGET (NO TELEPORT)
+========================= */
+document.addEventListener("click", (e) => {
+
+  if (lost) return;
+
+  tx = e.clientX - 20;
+  ty = e.clientY - 20;
+
+});
+
+/* =========================
+   SMOOTH MOVEMENT LOOP
+========================= */
+function updatePlayer() {
+
+  // smooth sliding (lerp)
+  px += (tx - px) * 0.08;
+  py += (ty - py) * 0.08;
+
+  player.style.left = px + "px";
+  player.style.top = py + "px";
+
+}
+
+/* =========================
+   ENEMIES SPAWN
+========================= */
+function spawnEnemy() {
+
+  let e = document.createElement("div");
+  e.className = "enemy";
+  e.innerText = "🙂";
+
+  let x = Math.random() * window.innerWidth;
+  let y = Math.random() * window.innerHeight;
+
+  e.style.left = x + "px";
+  e.style.top = y + "px";
+
+  document.body.appendChild(e);
+
+  enemies.push({ el: e, x, y });
+
+}
+
+/* =========================
+   ENEMY CHASE
+========================= */
+function updateEnemies() {
+
+  enemies.forEach(en => {
+
+    let dx = px - en.x;
+    let dy = py - en.y;
+
+    let dist = Math.sqrt(dx*dx + dy*dy);
+
+    en.x += (dx / dist) * 2;
+    en.y += (dy / dist) * 2;
+
+    en.el.style.left = en.x + "px";
+    en.el.style.top = en.y + "px";
+
+    if (
+      Math.abs(en.x - px) < 25 &&
+      Math.abs(en.y - py) < 25
+    ) {
+      lose();
+    }
+
+  });
+
+}
+
+/* =========================
+   LOSE
+========================= */
+function lose() {
+
+  if (lost) return;
+  lost = true;
+
+  player.style.display = "none";
+  enemies.forEach(e => e.el.style.display = "none");
+
+  deathScreen.style.display = "flex";
+
+  sound.play();
+
+  setTimeout(startFinal, 5000);
+
+}
+
+/* =========================
+   FINAL TEXT
+========================= */
+const message = `Ø³Ø§Ø¹Ø¯Ù†ÙŠ Ø£Ø±Ø¬ÙˆÙƒ
+ÙŠØ¬Ø¨ Ø£Ù† ØªØ³ØªÙŠÙ‚Ø¸ Ù…Ù† Ø§Ù„Ù†ÙˆÙ…Ø©
+Ø§Ø³ØªÙŠÙ‚Ø¸ Ù…Ù† Ù1Ø¶Ù„Ùƒ
+Ø¥Ù†Ùƒ Ù„Ø³Øª Ù1ÙŠ Ø£Ù…Ø§Ù†
+Ù„ ØªØªØ¬Ø§Ù‡Ù„ Ù‡Ø°Ø§ Ø§Ùˆ Ø³ØªÙ†Ø¯Ù…
+Ø³ØØ¹ØØØÙÙÙÙÙÙÙÙ...`;
+
+function typeWriter(text, i = 0) {
+
+  if (i < text.length) {
+    finalMsg.innerHTML += text[i];
+    setTimeout(() => typeWriter(text, i + 1), 35);
+  }
+
+}
+
+/* START FINAL */
+function startFinal() {
+
+  if (finalStarted) return;
+  finalStarted = true;
+
+  deathScreen.style.display = "none";
+  finalMsg.style.display = "block";
+
+  sound2.play();
+
+  typeWriter(message);
+
+}
+
+/* LOOP */
+function loop() {
+  updatePlayer();
+  updateEnemies();
+  requestAnimationFrame(loop);
+}
+loop();
+
+/* SPAWN */
+setInterval(() => {
+  if (!lost) spawnEnemy();
+}, 1000);
+
+</script>
+
+</body>
+</html>
